@@ -1,5 +1,7 @@
 # Blackjack Betting Simulator
 
+**Live site:** <https://blackjack-betting-sim.manandharhit.workers.dev/>
+
 A browser-only Monte Carlo simulator that compares betting systems in blackjack. You choose the table rules, bankroll, limits, stop conditions and betting systems. Thousands of seeded simulations run in background Web Workers while a live dashboard shows progress, and the results can be downloaded as a standalone HTML report and two CSV files.
 
 The player always uses perfect basic strategy for the selected rules. A betting system decides only how much to bet at the start of each round.
@@ -101,7 +103,7 @@ The GitHub repository is connected to Cloudflare's Git integration:
 | Node version | 24 (from `.nvmrc`) |
 | Other branches | Preview deployments with their own URL (the `previews` block in `wrangler.jsonc`) |
 
-Each merge to `main` deploys to production. There are no secrets or environment variables.
+Each merge to `main` deploys to production at <https://blackjack-betting-sim.manandharhit.workers.dev/>. There are no secrets or environment variables.
 
 ## Limits
 
