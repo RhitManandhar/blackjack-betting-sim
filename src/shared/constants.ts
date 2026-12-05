@@ -1,7 +1,7 @@
 // Limits and defaults from spec sections 9 and 10.9 and plan section 16.
 // Caps confirmed as final by the Phase 9 benchmark (spec 2.9, docs/performance.md).
 
-export const SPEC_VERSION = '2.9';
+export const SPEC_VERSION = '2.10';
 export const CONFIG_SCHEMA_VERSION = 1;
 export const CURRENCY = 'AUD';
 

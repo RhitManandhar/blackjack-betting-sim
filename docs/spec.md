@@ -2,7 +2,7 @@
 
 | Field | Value |
 | --- | --- |
-| Spec version | **2.9** (2.0 frozen 7 November 2026; 2.1 terminology change 8 November 2026; 2.2 Phase 3 pins 8 November 2026; 2.3 note correction 8 November 2026; 2.4 Phase 5 pins 8 November 2026; 2.5 failed run status 8 November 2026; 2.6 rules Tiers 2–3 8 November 2026; 2.7 rankings and bet progression 8 November 2026; 2.8 export formats 8 November 2026; 2.9 Phase 9 limits 8 November 2026) |
+| Spec version | **2.10** (2.0 frozen 7 November 2026; 2.1 terminology change 8 November 2026; 2.2 Phase 3 pins 8 November 2026; 2.3 note correction 8 November 2026; 2.4 Phase 5 pins 8 November 2026; 2.5 failed run status 8 November 2026; 2.6 rules Tiers 2–3 8 November 2026; 2.7 rankings and bet progression 8 November 2026; 2.8 export formats 8 November 2026; 2.9 Phase 9 limits 8 November 2026; 2.10 methodology page 30 November 2026) |
 | Results schema version | 1 |
 | Based on | [Project Plan v2](project-plan-v2.md) |
 | Status | **Frozen** 7 November 2026. Decisions D1–D19 and assumptions A1–A4 confirmed by the project owner. Changes need a version bump and a changelog entry (section 13). |
@@ -560,7 +560,7 @@ The same configuration and experiment seed always give identical per-simulation 
 ```ts
 interface ExperimentConfig {
   schemaVersion: 1;
-  specVersion: "2.9";
+  specVersion: "2.10";
   experimentId: string;              // created in the UI
   experimentSeed: number;            // uint32
   simulations: number;                  // 1 .. 50_000 (final cap, confirmed by the Phase 9 benchmark, 2.9)
@@ -590,6 +590,7 @@ Rules:
 - **Chunk sizing (2.9).** Chunks are cut in simulation order as workers become free. Each is sized for about 150 ms of work at the speed measured so far in the run (worker time excluding strategy-table preparation), starts from a cautious worst-case size, and is never more than an even share of the simulations still to hand out. A retried chunk keeps its exact range. Because a simulation's result depends only on its index (8.1, 8.4), chunk sizes never change results.
 - **Runtime estimate (2.9).** The pre-run estimate is an upper bound (every strategy plays to the round limit). It uses the worker time per round measured by the last sufficiently large run on this device, kept in browser storage, or a cautious default of 1.25 µs per round.
 - Changing `workerCount` never changes results (8.4). It is stored only to describe the run.
+- **Spec version on import (2.10).** An imported configuration, or a recent experiment saved in browser storage, must carry the current spec version or a *result-compatible* earlier one: a version followed only by changelog entries that say "No change to any simulated result". Result-compatible versions are listed in `src/shared/specVersion.ts` (now 2.9 and 2.10). A configuration from one of them is accepted and re-stamped with the current version; any other version is refused with a message, because its run would not be reproduced exactly.
 - `displayedSimulations` affects only what is drawn, never results. If it is larger than `simulations`, it is lowered to `simulations` and the UI says so.
 - Money inputs are typed in currency units and converted to cents once, at the form boundary.
 
@@ -765,6 +766,20 @@ The first strategy is the leader. Every other strategy gets a verdict against th
 
 A **clear leader** is declared only when every other strategy is lower with non-overlapping intervals. Otherwise the page says there is no clear leader and the differences are inconclusive.
 
+### 10.11 Methodology page (added in 2.10)
+
+The app has a methodology page ("How it works"), reached from the header or with `?methodology`. It is a view, not a reload: a running experiment and its results stay intact. It states:
+
+- the disclaimer that no betting system changes the house edge, first and prominently;
+- what a simulation is: paired shoes from one seed, perfect basic strategy, a bet decided only by the strategy, progression once per round by the sign of net round profit, reproducibility from the seed;
+- the table-rule options with their defaults, fixed peek and insurance, the real shoe, the payout rounding rule (5.5), the strategy solver and the unavailable-action rule (5.4);
+- every strategy's name, version identifier, exact rule and main risk, from the same text as the setup screen;
+- targets and target modes (section 3), the four stop reasons (2.4), frozen profit carried forward, and cancelled runs;
+- how to read results (10.2): `n` beside every figure, the small-sample warning, 95% intervals and "inconclusive", return per unit wagered, rankings as best under the selected configuration only, exact versus approximate percentiles;
+- the limits (section 9) and a summary of the validation (6.3 and the Phase 9 cross-checks).
+
+Every number on the page that the app also uses (limits, defaults, rule options, strategy text, spec version) is read from the code, never retyped.
+
 ## 11. Confirmed assumptions (plan section 17)
 
 | # | Assumption | Status |
@@ -814,3 +829,4 @@ These close gaps the plan left open. All are confirmed by the project owner (7 N
 | 2.7 | 2026-11-08 | Phase 8 dashboard decisions, agreed with the project owner. **Rankings by goal (10.10):** metric, interval and verdict rules for the five goals. **Bet progression (10.1, 10.2):** new `checkpointBet` field (bet in each checkpoint round, `null` once stopped) with exact mean and 95th percentile among strategies still playing; at most 20 checkpoints (section 9) to bound memory. **Summary additions (10.2, 10.3):** share at or above break-even with its Wilson interval, exact drawdown percentiles, checkpoint mean interval, and 25th/75th checkpoint percentiles. No change to any simulated result. |
 | 2.8 | 2026-11-08 | Phase 8 export decisions, agreed with the project owner. **CSV conventions (10.5):** statistics are rounded to whole cents with halves away from zero, on screen and in the reports alike; non-money averages have two decimals; CRLF line endings, no byte-order mark, RFC 4180 quoting. **CSV 2 (10.7):** new `run_status` column after `experiment_id`, as 10.5 already required. **HTML report (10.8):** contents and the offline rule. No change to any simulated result. |
 | 2.9 | 2026-11-08 | Phase 9 decisions, agreed with the project owner. **Limits (section 9):** the initial caps are confirmed as final from the benchmark (`docs/performance.md`), with a memory bound; not yet checked on a low-power device. **Chunk sizing (section 9, 10.9):** chunks are sized from measured speed and capped at an even share of what is left. **Runtime estimate (section 9):** uses the speed measured on this device when known. No change to any simulated result. |
+| 2.10 | 2026-11-30 | Phase 10 decision, agreed with the project owner. **Methodology page (10.11):** the app explains its rules, strategy definitions, statistical limits and validation, with the house-edge disclaimer first. Exports now record spec version 2.10. **Spec version on import (section 9):** configurations and recent experiments from 2.9 are accepted and re-stamped, since 2.10 gives identical results; other versions are still refused. No change to any simulated result. |

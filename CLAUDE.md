@@ -2,21 +2,15 @@
 
 Claude Code loads this file automatically from the repository root. It holds the standing rules for every session.
 
-- **Source of truth:** `docs/spec.md`, the frozen simulation specification (v2.9), with exact definitions, schemas, CSV columns and worked examples. If code and spec disagree, flag it instead of silently choosing one.
+- **Source of truth:** `docs/spec.md`, the frozen simulation specification (v2.10), with exact definitions, schemas, CSV columns and worked examples. If code and spec disagree, flag it instead of silently choosing one.
 - **Roadmap, UX and hosting:** `docs/project-plan-v2.md`.
 - The spec is long, so it is not imported here. Read the sections relevant to the task before writing engine, strategy or statistics code.
 
 ## Current status
 
-- Phase 1 (specification freeze): **done** 2026-11-07. `docs/spec.md` v2.0 frozen; D1–D19 and A1–A4 confirmed. v2.1 (2026-11-08) renamed "session" to "simulation" (terminology only).
-- Phase 2 (foundation): **done** 2026-11-08. Merged to `main` (PR #1), CI green, live on Cloudflare Pages over HTTPS.
-- Phase 3 (blackjack engine, rules Tier 1): **done** 2026-11-08 on branch `phase-3-engine` (spec v2.2, pins P1–P6). Chart gate and house-edge gate pass for all 16 Tier 1 rule sets; see `docs/validation.md`. Merged to `main` (PR #2); deploys use `wrangler.jsonc` (static assets, `previews` block for branch previews).
-- Phase 4 (betting strategies): **done** 2026-11-08, merged to `main` (PR #3). Spec v2.3 corrected an Oscar's Grind note.
-- Phase 5 (simulation runner and statistics): **done** 2026-11-08, merged to `main` (PR #4). Spec v2.4 pins the checkpoint histogram layout and the curve-point bet field. Runner throughput is about 1.23 µs per round.
-- Phase 6 (worker pool and end-to-end slice): **done** 2026-11-08, merged to `main` (PR #5) and live. Spec v2.5 adds the `failed` run status. Only simulation 1's panel is drawn; the n-panel grid is deferred to Phase 8. Run always starts a fresh experiment.
-- Phase 7 (rules Tier 2 and Tier 3): **done** 2026-11-08, merged to `main` (PR #6). Spec v2.6. Both gates pass for every option; two pinned chart exceptions (`docs/validation.md`).
-- Phase 8 (dashboards and reports): **done** 2026-11-08 in three slices: 8a setup screen (PR #7), 8b live screen and dashboard (PR #8; spec v2.7; checkpoints capped at 20, user-approved), 8c exports (PR #9; spec v2.8). Goal rankings (spec 10.10); bet progression from per-checkpoint bets; last 10 experiment summaries in browser storage. Exports live in `src/features/results/export/`: CSV 1 and 2 (columns tested against the spec text), and a standalone HTML report with ECharts inlined (loaded only on demand). Screen and exports share one rounding rule (halves away from zero) and one text module (`resultsText.ts`).
-- Phase 9 (performance, correctness, usability): **in progress** on branch `phase-9-performance`. 9a benchmark tools (`npm run bench:perf`, `/?benchmark`) and 9b calibration done (spec v2.9: limits confirmed final, chunks sized from measured `computeMs`, runtime estimate from the speed measured on this device). Results in `docs/performance.md`. No low-power device was available: that exit criterion is open, by the user's decision. 9c cross-checks pass (`npm run bench:crosscheck`; results in `docs/validation.md`). 9d accessibility: `eslint-plugin-jsx-a11y` strict (an `overrides` entry allows ESLint 10), tabs keyboard pattern, dialog focus handling, field-border contrast; review in `docs/performance.md`. Open: the manual browser checklist there (needs a person at each browser).
+- Phases 1–8: **done** 2026-11-07 to 2026-11-08, merged to `main` (PRs #1–#9). Spec frozen at v2.0 (D1–D19, A1–A4); later versions are listed in the spec changelog. Engine and both correctness gates for all rule tiers, five strategies, runner and statistics, worker pool, setup screen, live dashboard, comparison grid, rankings by goal, and exports (two CSVs, standalone HTML report, settings JSON).
+- Phase 9 (performance, correctness, usability): **done** 2026-11-22, merged (PR #10). Spec v2.9: limits final, chunks sized from measured speed, runtime estimate from this device's speed. Benchmarks and the accessibility review in `docs/performance.md`; cross-checks in `docs/validation.md`. Open by the user's decision: no low-power device was tested, and the manual browser checklist in `docs/performance.md` needs a person at each browser.
+- Phase 10 (deploy and document): **in progress** on branch `phase-10-docs`. Spec v2.10: methodology page (`src/features/methodology/`, spec 10.11) and result-compatible spec versions on import (`src/shared/specVersion.ts`, spec 9). README added. Open: confirm the Cloudflare settings in the README against the dashboard, and test the deployed site on desktop and mobile.
 - Known: `npm audit` reports a moderate `minimatch` advisory inside ESLint tooling only (dev dependency; `npm audit --omit=dev` is clean). The only fix downgrades ESLint 10 to 9, so it is deliberately left. Recheck when ESLint updates.
 
 Update this section at the end of each phase.
@@ -45,7 +39,7 @@ Update this section at the end of each phase.
 
 ## Project summary
 
-A personal, browser-only Monte Carlo simulator. The user picks table rules, bankroll, limits, stop conditions and betting strategies. Thousands of seeded simulations run in a bounded pool of Web Workers while a live dashboard shows progress. The user can stop everything. At the end the app shows interactive comparisons and offers a standalone interactive HTML report plus two CSV files. No backend, accounts, database or real-money features. Hosted as a static site on Cloudflare Pages (free tier).
+A personal, browser-only Monte Carlo simulator. The user picks table rules, bankroll, limits, stop conditions and betting strategies. Thousands of seeded simulations run in a bounded pool of Web Workers while a live dashboard shows progress. The user can stop everything. At the end the app shows interactive comparisons and offers a standalone interactive HTML report plus two CSV files. No backend, accounts, database or real-money features. Hosted as static assets on Cloudflare Workers (free tier), configured in `wrangler.jsonc`; see the README for deployment.
 
 ## Tech stack
 
@@ -55,13 +49,13 @@ A personal, browser-only Monte Carlo simulator. The user picks table rules, bank
 - Zod for validating configuration and imported JSON
 - Web Workers (bundled by Vite) for all simulation work
 - Vitest for unit and integration tests; Playwright only later for browser tests
-- ESLint and Prettier; GitHub Actions for CI; Cloudflare Pages for hosting
+- ESLint and Prettier; GitHub Actions for CI; Cloudflare Workers static assets for hosting
 - Prefer plain React state. Add a state library only when sharing state becomes painful.
 - Do not add a backend, database, server framework or `SharedArrayBuffer` use. Do not add dependencies without a clear reason; prefer the standard library and existing packages.
 
 ## Commands (keep these scripts working)
 
-`npm run dev`, `npm run build`, `npm run preview`, `npm run lint`, `npm run typecheck`, `npm test`, `npm run format` / `npm run format:check`, and `npm run bench:houseedge` (the house-edge gate in `scripts/house-edge/`, run through `vitest.houseedge.config.ts`; about 7 minutes for all 38 rule sets; `-- t2` for Tiers 2–3 only; not part of CI; `HOUSE_EDGE_ROUNDS` overrides the 50M rounds per rule set). `npm run bench:perf` is the Phase 9 performance benchmark (`scripts/perf/`, about 15–20 minutes; `bench:perf:quick` for a short grid; never in CI); the in-browser version is `/?benchmark`. Results go in `docs/performance.md`. `npm run bench:crosscheck` runs the Phase 9 cross-checks in `scripts/cross-check/` (return per base bet for every strategy, outcome frequencies against a published table; about 1 minute; never in CI; results in `docs/validation.md`). `npm test` includes the chart gate for 60 rule sets (about 17 s, in parallel files). A change is not done until lint, typecheck and tests pass. CI also runs `format:check` and `build`. Node 24 (`.nvmrc`).
+`npm run dev`, `npm run build`, `npm run preview`, `npm run lint`, `npm run typecheck`, `npm test`, `npm run format` / `npm run format:check`, and `npm run bench:houseedge` (the house-edge gate in `scripts/house-edge/`, run through `vitest.houseedge.config.ts`; about 7 minutes for all 38 rule sets; `-- t2` for Tiers 2–3 only; not part of CI; `HOUSE_EDGE_ROUNDS` overrides the 50M rounds per rule set). `npm run bench:perf` is the Phase 9 performance benchmark (`scripts/perf/`, about 15–20 minutes; `bench:perf:quick` for a short grid; never in CI); the in-browser version is `/?benchmark`. Results go in `docs/performance.md`. `npm run bench:crosscheck` runs the Phase 9 cross-checks in `scripts/cross-check/` (return per base bet for every strategy, outcome frequencies against a published table; about 1 minute; never in CI; results in `docs/validation.md`). `npm test` includes the chart gate for 60 rule sets (the whole suite takes about 25 s; test files are `*.test.ts` or `*.test.tsx`). A change is not done until lint, typecheck and tests pass. CI also runs `format:check` and `build`. Node 24 (`.nvmrc`).
 
 How the engine boundary is enforced (do not weaken either layer):
 
@@ -74,15 +68,20 @@ How the engine boundary is enforced (do not weaken either layer):
 - `src/engine/blackjack` — cards, shoe, hand values, dealer play, round settlement
 - `src/engine/basic-strategy` — expected-value solver, generated and cached strategy tables, decision lookup
 - `src/engine/betting` — strategy interface, registry, the five strategies
-- `src/engine/simulation` — seeded RNG, simulation-group runner, chunk runner
+- `src/engine/simulation` — seeded RNG, simulation plan, round sources, simulation-group runner
 - `src/engine/statistics` — online mean and variance, percentiles, histograms, confidence intervals
-- `src/workers` — worker entry point and typed message contracts
+- `src/workers` — worker entry point, message handler, chunk runner and typed message contracts
 - `src/features/experiment` — setup form, validation, run controller, progress state
-- `src/features/results` — dashboards, tables, charts, report and CSV export
+- `src/features/results` — dashboards, tables, charts, rankings, report and CSV export
+- `src/features/methodology` — the "How it works" page (spec 10.11); its numbers come from code constants
+- `src/features/benchmark` — the `/?benchmark` performance page
 - `src/shared` — money helpers, Zod schemas, shared types, constants
 - `docs/spec.md` — the frozen specification and worked examples (golden test data)
 - `docs/project-plan-v2.md` — the project plan and roadmap
-- `docs/validation.md` — published charts and house-edge sources and gate results
+- `docs/validation.md` — published charts and house-edge sources, gate results and cross-checks
+- `docs/performance.md` — benchmarks, final limits, accessibility review, manual browser checklist
+- `scripts/` — house-edge gate, cross-checks and performance benchmark (Node, never in CI)
+- `README.md` — setup, scripts, architecture and deployment for readers of the repository
 
 Dependencies flow one way: UI and workers may import the engine; the engine imports only `src/shared`. Keep files small and functions single-purpose. Prefer clear names over comments; comment the reason for a rule, not what the line does.
 
@@ -142,11 +141,11 @@ Classic Paroli and 1-3-2-6 are separate strategies. Never merge them or reuse on
 - Typed message contracts (discriminated unions): start chunk, progress, chunk result, cancel, error. Validate shapes at the boundary.
 - Throttle progress to every 250–500 ms. Stop All cancels queued and active chunks, terminates and recreates workers as a backstop, and marks the run `cancelled` with partial results labelled.
 - A failed chunk is failed or re-queued without double counting.
-- Caps (initial, confirm by benchmark): 50,000 simulations per experiment, 10,000 rounds per simulation, about 100 million total rounds (simulations × strategies × rounds). Show an estimated runtime before starting.
+- Caps (final, spec 2.9): 50,000 simulations per experiment, 10,000 rounds per simulation, about 100 million total rounds (simulations × strategies × rounds). Show an estimated runtime before starting.
 
 ## Statistics
 
-- Use running (online) mean and variance. Keep one compact typed-array entry per simulation for exact final percentiles. Checkpoints use running sums plus fixed-bin histograms. Never store per-hand data.
+- Use exact integer (and BigInt) sums so merge order cannot change results. Keep one compact typed-array entry per simulation for exact final percentiles. Checkpoints use running sums plus fixed-bin histograms. Never store per-hand data.
 - Always report the number of simulations beside every percentage and average. Use Wilson intervals for proportions and a confidence interval for means and for return per unit wagered. Describe differences inside the intervals as inconclusive.
 - Always include **return per unit wagered** next to currency profit; profit in currency mostly follows how much a system wagers.
 - Metrics per strategy: status counts, win/loss/break-even share, mean, median, standard deviation, 5th/25th/75th/95th percentiles, total and maximum wager, drawdown, first-crossing hit rates and rounds per target, bust and block rates, outcome frequencies, unavailable-action count.

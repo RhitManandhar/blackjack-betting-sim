@@ -1,5 +1,6 @@
 import { SPEC_VERSION } from '../../shared/constants';
 import { type ExperimentConfig, experimentConfigSchema } from '../../shared/schema';
+import { isResultCompatibleSpecVersion, withCurrentSpecVersion } from '../../shared/specVersion';
 
 // JSON configuration download and import (spec 10.8): importing a downloaded file and running
 // again reproduces the run exactly. Imported files are external input, so they are validated
@@ -26,14 +27,14 @@ export function parseConfigJson(text: string): ConfigImportResult {
   }
   if (typeof data === 'object' && data !== null && 'specVersion' in data) {
     const version = data.specVersion;
-    if (version !== SPEC_VERSION) {
+    if (!isResultCompatibleSpecVersion(version)) {
       return {
         ok: false,
         error: `This file was made for spec version ${String(version)}; this app runs spec ${SPEC_VERSION}, so the run would not be reproduced exactly.`,
       };
     }
   }
-  const parsed = experimentConfigSchema.safeParse(data);
+  const parsed = experimentConfigSchema.safeParse(withCurrentSpecVersion(data));
   if (!parsed.success) {
     const problems = parsed.error.issues
       .slice(0, 3)

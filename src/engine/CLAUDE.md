@@ -22,7 +22,7 @@ Loaded by Claude Code when working in this folder. The root `CLAUDE.md` rules st
 - One file per strategy in `betting/`, registered in `betting/registry.ts`. Win, loss or push comes only from `roundResultFromNet` (spec 1). `update` mutates state in place; the transitions must match spec 4.3 and the worked examples in 7.2–7.8, which `workedExamples.test.ts` replays row by row.
 - Strategies never decide `bust` or `blocked_table_max`. `checkRequiredBet` does, checking the table maximum first. Never cap or reduce a bet.
 - Every state carries `minimumOvershootCount` and `minimumOvershootTotal`, which stay 0 except for Oscar's Grind.
-- `betting/__tests__/replay.ts` is a test-only harness for the spec 7.1 outcome codes. The real runner is Phase 5.
+- `betting/__tests__/replay.ts` is a test-only harness for the spec 7.1 outcome codes.
 - Paroli classic and Paroli 1-3-2-6 must never share code or state.
 
 ## Simulation runner and statistics
@@ -42,3 +42,4 @@ Loaded by Claude Code when working in this folder. The root `CLAUDE.md` rules st
 
 - Chart gate: `basic-strategy/chartGate.*.test.ts`, one file per deck count plus options, part of `npm test`. References and two agreed, pinned exceptions are in `basic-strategy/__fixtures__/`.
 - House-edge gate: `npm run bench:houseedge` runs everything (about 7 minutes); `npm run bench:houseedge -- t2` runs only Tiers 2–3 (`scripts/house-edge/`). Run it only when the user asks, and record each result in `docs/validation.md`.
+- Cross-checks: `npm run bench:crosscheck` (`scripts/cross-check/`, about 1 minute) checks every strategy's return per unit bet against the house edge and flat-betting outcome frequencies against a published table. Never in CI; record results in `docs/validation.md`.

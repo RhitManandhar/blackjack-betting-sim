@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { SPEC_VERSION } from '../../shared/constants';
 import { STRATEGIES, STRATEGY_IDS } from '../../shared/strategies';
 import { createDefaultConfig } from '../../shared/defaults';
 import { configFileName, configToJson, parseConfigJson } from './configFile';
@@ -27,6 +28,11 @@ describe('configuration file (spec 10.8)', () => {
       JSON.stringify({ ...config, specVersion: '2.0' }),
       /spec version 2.0/,
     ],
+    [
+      'the last version with different results',
+      JSON.stringify({ ...config, specVersion: '2.8' }),
+      /spec version 2.8/,
+    ],
     ['a bad field', JSON.stringify({ ...config, simulations: 0 }), /simulations/],
     ['an unknown field', JSON.stringify({ ...config, extra: 1 }), /not a valid experiment/],
     ['an array', '[]', /not a valid experiment/],
@@ -34,6 +40,11 @@ describe('configuration file (spec 10.8)', () => {
     const result = parseConfigJson(text);
     expect(result.ok).toBe(false);
     expect(!result.ok && result.error).toMatch(message);
+  });
+
+  it('accepts a file from spec 2.9, which gives identical results, and re-stamps it', () => {
+    const result = parseConfigJson(JSON.stringify({ ...config, specVersion: '2.9' }));
+    expect(result).toEqual({ ok: true, config: { ...config, specVersion: SPEC_VERSION } });
   });
 });
 
@@ -99,6 +110,22 @@ describe('recent experiments (plan 8.4)', () => {
     expect(loadRecent(storage).map((item) => item.config.experimentId)).toEqual(['ok']);
     storage.setItem(STORAGE_KEY, '{not json');
     expect(loadRecent(storage)).toEqual([]);
+  });
+
+  it('keeps entries saved under spec 2.9 and drops those from versions with other results', () => {
+    const storage = memoryStorage();
+    const from29 = entry('from-2.9', 2);
+    const from28 = entry('from-2.8', 1);
+    storage.setItem(
+      STORAGE_KEY,
+      JSON.stringify([
+        { ...from29, config: { ...from29.config, specVersion: '2.9' } },
+        { ...from28, config: { ...from28.config, specVersion: '2.8' } },
+      ]),
+    );
+    const recent = loadRecent(storage);
+    expect(recent.map((item) => item.config.experimentId)).toEqual(['from-2.9']);
+    expect(recent[0]?.config.specVersion).toBe(SPEC_VERSION);
   });
 
   it('copes with unavailable or failing storage', () => {
