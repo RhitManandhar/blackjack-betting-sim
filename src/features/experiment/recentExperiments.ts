@@ -1,6 +1,7 @@
 import { z } from 'zod';
 import type { StrategySummary } from '../../engine/statistics/summary';
 import { experimentConfigSchema, type ExperimentConfig } from '../../shared/schema';
+import { withCurrentSpecVersion } from '../../shared/specVersion';
 import { STOP_REASONS } from '../../shared/stopReasons';
 import { STRATEGY_IDS } from '../../shared/strategies';
 import type { RunStatus } from './run/RunController';
@@ -66,6 +67,12 @@ export function digestOf(
   };
 }
 
+// Entries saved under a result-compatible earlier spec version stay listed (spec 9, 2.10).
+function withCurrentConfigVersion(entry: unknown): unknown {
+  if (typeof entry !== 'object' || entry === null || !('config' in entry)) return entry;
+  return { ...entry, config: withCurrentSpecVersion(entry.config) };
+}
+
 export function loadRecent(storage: StorageLike | null): RecentExperiment[] {
   if (storage === null) return [];
   try {
@@ -74,7 +81,7 @@ export function loadRecent(storage: StorageLike | null): RecentExperiment[] {
     const data: unknown = JSON.parse(raw);
     if (!Array.isArray(data)) return [];
     return data
-      .map((entry) => recentExperimentSchema.safeParse(entry))
+      .map((entry) => recentExperimentSchema.safeParse(withCurrentConfigVersion(entry)))
       .filter((result) => result.success)
       .map((result) => result.data)
       .slice(0, MAX_RECENT);
